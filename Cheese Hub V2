@@ -1,0 +1,212 @@
+-- =============================================
+-- CHEESE HUB - Con Pestaña Misc (Auto Collect + Rebirth + Buy Power/Speed +10)
+-- =============================================
+
+local URL_RAYFIELD = "https://sirius.menu/rayfield"
+
+local success, Rayfield = pcall(function()
+    return loadstring(game:HttpGet(URL_RAYFIELD, true))()
+end)
+
+if not success or not Rayfield then
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "Error",
+        Text = "No se pudo cargar Rayfield.",
+        Duration = 8
+    })
+    return
+end
+
+local Window = Rayfield:CreateWindow({
+    Name = "Cheese Hub",
+    LoadingTitle = "Cheese Hub",
+    LoadingSubtitle = "Made By: Cheese Scripts",
+    ConfigurationSaving = {Enabled = true, FolderName = "CheeseHub", FileName = "Settings"},
+    Discord = {Enabled = false},
+    KeySystem = false
+})
+
+Rayfield:Notify({
+    Title = "Cheese Hub",
+    Content = "Cargado correctamente 🔥 Pestaña Misc agregada",
+    Duration = 5,
+    Image = 4483362458
+})
+
+-- =============================================
+-- FIX RESPAWN
+-- =============================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+local wsActive = false
+local autoCollectActive = false
+local autoRebirthActive = false
+local autoBuyPowerActive = false
+local autoBuySpeedActive = false
+
+local currentHRP = nil
+local currentHum = nil
+
+local function updateCharacter()
+    local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    currentHRP = character:WaitForChild("HumanoidRootPart", 5)
+    currentHum = character:WaitForChild("Humanoid", 5)
+end
+
+updateCharacter()
+
+LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    updateCharacter()
+end)
+
+local function TP(cf)
+    if currentHRP then currentHRP.CFrame = cf end
+end
+
+-- =============================================
+-- HELPER KNIT
+-- =============================================
+
+local function getKnitRF(service, rf)
+    local RS = game:GetService("ReplicatedStorage")
+    local success, rfObj = pcall(function()
+        return RS:WaitForChild("Packages")
+            :WaitForChild("_Index")
+            :WaitForChild("sleitnick_knit@1.7.0")
+            :WaitForChild("knit")
+            :WaitForChild("Services")
+            :WaitForChild(service)
+            :WaitForChild("RF")
+            :WaitForChild(rf)
+    end)
+    return success and rfObj or nil
+end
+
+-- Auto Collect Cash
+local function AutoCollectCash()
+    local ClaimRF = getKnitRF("ButtonService", "Claim")
+    if not ClaimRF then return end
+    local userId = LocalPlayer.UserId
+    while autoCollectActive do
+        local Bases = workspace:FindFirstChild("Bases")
+        if Bases then
+            for _, base in ipairs(Bases:GetChildren()) do
+                if base:GetAttribute("Owner") == userId then
+                    local buttons = base:FindFirstChild("Buttons")
+                    if buttons then
+                        for _, slot in ipairs(buttons:GetChildren()) do
+                            if not autoCollectActive then break end
+                            pcall(function() ClaimRF:InvokeServer(slot) end)
+                            task.wait(0.05)
+                        end
+                    end
+                end
+            end
+        end
+        task.wait(0.8)
+    end
+end
+
+-- Auto Rebirth
+local function AutoRebirth()
+    local RebirthRF = getKnitRF("RebirthService", "Rebirth")
+    if not RebirthRF then return end
+    while autoRebirthActive do
+        pcall(function() RebirthRF:InvokeServer() end)
+        task.wait(1)
+    end
+end
+
+-- Auto Buy Power +10
+local function AutoBuyPower()
+    local UpgradeRF = getKnitRF("UpgradeService", "Upgrade")
+    if not UpgradeRF then return end
+    while autoBuyPowerActive do
+        pcall(function() UpgradeRF:InvokeServer("Power", 10) end)  -- +10
+        task.wait(0.55)
+    end
+end
+
+-- Auto Buy Speed +10
+local function AutoBuySpeed()
+    local UpgradeRF = getKnitRF("UpgradeService", "Upgrade")
+    if not UpgradeRF then return end
+    while autoBuySpeedActive do
+        pcall(function() UpgradeRF:InvokeServer("Speed", 10) end)  -- +10
+        task.wait(0.55)
+    end
+end
+
+-- =============================================
+-- TABS
+-- =============================================
+
+local TabMain = Window:CreateTab("Principal", 4483362458)
+local TabMisc = Window:CreateTab("Misc", 4483362458)
+
+-- ==================== PRINCIPAL ====================
+TabMain:CreateToggle({
+    Name = "⚡ WalkSpeed (350)",
+    CurrentValue = false,
+    Callback = function(Value)
+        wsActive = Value
+        Rayfield:Notify({Title = "WalkSpeed", Content = Value and "Activado" or "Desactivado", Duration = 3})
+    end,
+})
+
+RunService.Heartbeat:Connect(function()
+    if currentHum then
+        currentHum.WalkSpeed = wsActive and 350 or 16
+    end
+end)
+
+TabMain:CreateButton({Name = "🔙 TP → Base", Callback = function() TP(CFrame.new(-969, 19870, -718)) end})
+TabMain:CreateButton({Name = "✨ TP → Divine Zone", Callback = function() TP(CFrame.new(-952, 8359, -689)) end})
+TabMain:CreateButton({Name = "🎁 TP → Gift Zone", Callback = function() TP(CFrame.new(-1007, 19788, -642)) end})
+
+-- ==================== MISC ====================
+TabMisc:CreateToggle({
+    Name = "🟢 Auto Collect Cash",
+    CurrentValue = false,
+    Callback = function(Value)
+        autoCollectActive = Value
+        Rayfield:Notify({Title = "Auto Collect Cash", Content = Value and "✅ Activado" or "❌ Desactivado", Duration = 4})
+        if Value then task.spawn(AutoCollectCash) end
+    end,
+})
+
+TabMisc:CreateToggle({
+    Name = "♻️ Auto Rebirth",
+    CurrentValue = false,
+    Callback = function(Value)
+        autoRebirthActive = Value
+        Rayfield:Notify({Title = "Auto Rebirth", Content = Value and "✅ Activado" or "❌ Desactivado", Duration = 4})
+        if Value then task.spawn(AutoRebirth) end
+    end,
+})
+
+TabMisc:CreateToggle({
+    Name = "💪 Auto Buy Power (+10)",
+    CurrentValue = false,
+    Callback = function(Value)
+        autoBuyPowerActive = Value
+        Rayfield:Notify({Title = "Auto Buy Power", Content = Value and "✅ Comprando Power +10" or "❌ Desactivado", Duration = 4})
+        if Value then task.spawn(AutoBuyPower) end
+    end,
+})
+
+TabMisc:CreateToggle({
+    Name = "🏃 Auto Buy Speed (+10)",
+    CurrentValue = false,
+    Callback = function(Value)
+        autoBuySpeedActive = Value
+        Rayfield:Notify({Title = "Auto Buy Speed", Content = Value and "✅ Comprando Speed +10" or "❌ Desactivado", Duration = 4})
+        if Value then task.spawn(AutoBuySpeed) end
+    end,
+})
+
+print("✅ Cheese Hub cargado - Pestaña Misc con Auto Collect, Rebirth, Buy Power +10 y Buy Speed +10")
